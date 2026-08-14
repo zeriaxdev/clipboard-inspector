@@ -1,5 +1,3 @@
-// ponytail: fetch() on a blob: URL is the shortest way back to the bytes.
-
 const blob_url_to_data_url = url =>
 	fetch(url)
 		.then(res => res.blob())
@@ -12,15 +10,8 @@ const blob_url_to_data_url = url =>
 					reader.readAsDataURL(blob);
 				})
 		)
-		// A blob: URL is dead outside this page; if we can't read it,
-		// keeping the original string is more honest than dropping it.
 		.catch(() => url);
 
-/**
- * Deep-copy `value`, replacing every `url: "blob:…"` with an inline
- * `data:` URI so the result is self-contained JSON.
- * `convert` is injectable for testing.
- */
 export async function inline_blob_urls(value, convert = blob_url_to_data_url) {
 	if (Array.isArray(value)) {
 		return Promise.all(value.map(item => inline_blob_urls(item, convert)));

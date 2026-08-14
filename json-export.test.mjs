@@ -32,12 +32,10 @@ test('replaces blob: URLs at any depth, leaves everything else alone', async () 
 	assert.equal(out.items[0].as_string_or_file.name, 'cat.png');
 	assert.equal(out.types[0].data, 'hello');
 	assert.equal(out.files, null);
-	// input must not be mutated: the page still renders from it
 	assert.equal(
 		input.items[0].as_string_or_file.url,
 		'blob:https://example.com/abc'
 	);
-	// and the whole thing round-trips through JSON
 	assert.ok(JSON.parse(JSON.stringify(out)));
 });
 
