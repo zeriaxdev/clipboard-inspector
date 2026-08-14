@@ -1,5 +1,6 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import ReactDOM from 'react-dom';
+import { to_json, download_json } from './json-export.mjs';
 
 const MDN_BASE = `https://developer.mozilla.org/en-US/docs/Web/API`;
 
@@ -89,6 +90,19 @@ function ClipboardInspector(props) {
 	const { data, label } = props;
 	const has_async_clipboard =
 		!navigator.clipboard || !navigator.clipboard.read;
+	const [copied, set_copied] = useState(false);
+
+	const copy_json = useCallback(async () => {
+		await navigator.clipboard.writeText(await to_json(data));
+		set_copied(true);
+		setTimeout(() => set_copied(false), 2000);
+	}, [data]);
+
+	const save_json = useCallback(
+		async () => download_json(await to_json(data)),
+		[data]
+	);
+
 	const paste = useCallback(e => {
 		navigator.clipboard.read().then(data => {
 			render(data, 'ClipboardItems');
@@ -174,9 +188,19 @@ function ClipboardInspector(props) {
 
 	return (
 		<div>
-			<button type="button" onClick={e => render()}>
-				← Go back
-			</button>
+			<div className="cb-actions">
+				<button type="button" onClick={e => render()}>
+					← Go back
+				</button>
+				{navigator.clipboard && navigator.clipboard.writeText && (
+					<button type="button" onClick={copy_json}>
+						{copied ? 'Copied!' : 'Copy all as JSON'}
+					</button>
+				)}
+				<button type="button" onClick={save_json}>
+					Download all as JSON
+				</button>
+			</div>
 			{data.map((render_data, idx) => {
 				const URLS = MDN_URLS[render_data.type];
 				return (

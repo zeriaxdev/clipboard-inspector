@@ -10233,6 +10233,58 @@
 	// index.jsx
 	var import_react = __toESM(require_react());
 	var import_react_dom = __toESM(require_react_dom());
+
+	// json-export.mjs
+	var blob_url_to_data_url = url =>
+		fetch(url)
+			.then(res => res.blob())
+			.then(
+				blob =>
+					new Promise((resolve, reject) => {
+						const reader = new FileReader();
+						reader.onload = () => resolve(reader.result);
+						reader.onerror = () => reject(reader.error);
+						reader.readAsDataURL(blob);
+					})
+			)
+			.catch(() => url);
+	async function inline_blob_urls(value, convert = blob_url_to_data_url) {
+		if (Array.isArray(value)) {
+			return Promise.all(
+				value.map(item => inline_blob_urls(item, convert))
+			);
+		}
+		if (value && typeof value === 'object') {
+			const entries = await Promise.all(
+				Object.entries(value).map(async ([key, val]) => [
+					key,
+					key === 'url' &&
+					typeof val === 'string' &&
+					val.startsWith('blob:')
+						? await convert(val)
+						: await inline_blob_urls(val, convert)
+				])
+			);
+			return Object.fromEntries(entries);
+		}
+		return value;
+	}
+	var to_json = async data =>
+		JSON.stringify(await inline_blob_urls(data), null, 2);
+	function download_json(json) {
+		const url = URL.createObjectURL(
+			new Blob([json], { type: 'application/json' })
+		);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `clipboard-${
+			/* @__PURE__ */ new Date().toISOString().replace(/[:.]/g, '-')
+		}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
+
+	// index.jsx
 	var MDN_BASE = `https://developer.mozilla.org/en-US/docs/Web/API`;
 	var MDN_URLS = {
 		DataTransfer: {
@@ -10317,6 +10369,16 @@
 		const { data, label } = props;
 		const has_async_clipboard =
 			!navigator.clipboard || !navigator.clipboard.read;
+		const [copied, set_copied] = (0, import_react.useState)(false);
+		const copy_json = (0, import_react.useCallback)(async () => {
+			await navigator.clipboard.writeText(await to_json(data));
+			set_copied(true);
+			setTimeout(() => set_copied(false), 2e3);
+		}, [data]);
+		const save_json = (0, import_react.useCallback)(
+			async () => download_json(await to_json(data)),
+			[data]
+		);
 		const paste = (0, import_react.useCallback)(e => {
 			navigator.clipboard.read().then(data2 => {
 				render(data2, 'ClipboardItems');
@@ -10488,9 +10550,25 @@
 			'div',
 			null,
 			/* @__PURE__ */ import_react.default.createElement(
-				'button',
-				{ type: 'button', onClick: e => render() },
-				'\u2190 Go back'
+				'div',
+				{ className: 'cb-actions' },
+				/* @__PURE__ */ import_react.default.createElement(
+					'button',
+					{ type: 'button', onClick: e => render() },
+					'\u2190 Go back'
+				),
+				navigator.clipboard &&
+					navigator.clipboard.writeText &&
+					/* @__PURE__ */ import_react.default.createElement(
+						'button',
+						{ type: 'button', onClick: copy_json },
+						copied ? 'Copied!' : 'Copy all as JSON'
+					),
+				/* @__PURE__ */ import_react.default.createElement(
+					'button',
+					{ type: 'button', onClick: save_json },
+					'Download all as JSON'
+				)
 			),
 			data.map((render_data, idx) => {
 				const URLS = MDN_URLS[render_data.type];

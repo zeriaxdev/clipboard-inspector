@@ -178,6 +178,12 @@ h1 + p {
 	margin: -0.5em 0;
 }
 
+.cb-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+}
+
 .cb-copy {
 	padding: 0.5em 0.5em 0.5em 0;
 }
